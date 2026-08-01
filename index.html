@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>محمدی فروشگاه | لوازم یکبار مصرف</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <style>
+        * { font-family: 'Vazirmatn', system-ui, sans-serif; }
+        body { background: #f1f5f9; direction: rtl; }
+        .glass-header {
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+        }
+        .product-card {
+            transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+        }
+        .product-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.1);
+        }
+        .product-card .add-btn {
+            opacity: 0;
+            transform: translateY(10px) scale(0.9);
+            transition: all 0.25s ease;
+        }
+        .product-card:hover .add-btn {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .page-section {
+            display: none;
+            animation: fadeUp 0.4s ease forwards;
+        }
+        .page-section.active { display: block; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .cart-badge { transition: all 0.2s ease; }
+        .cart-badge.pop { animation: pop 0.3s ease; }
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); }
+            100% { transform: scale(1); }
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .timer-badge {
+            background: #ef4444;
+            color: white;
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            direction: ltr;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .glass-icon {
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.4);
+            transition: all 0.25s ease;
+        }
+        .glass-icon:hover {
+            transform: scale(1.08) translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(108,43,217,0.15);
+            border-color: #8b5cf6;
+        }
+        .toast {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 999px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+        .nav-link.active { color: #6c2bd9; font-weight: 700; }
+        .star-rating i { color: #f59e0b; }
+        .star-rating i.empty { color: #d1d5db; }
+        @media (max-width: 640px) {
+            .hide-mobile { display: none; }
+            .bottom-nav { display: flex; }
+        }
+        @media (min-width: 641px) {
+            .bottom-nav { display: none; }
+        }
+        .brand-gradient {
+            background: linear-gradient(135deg, #6c2bd9, #f97316);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- HEADER -->
+<header class="sticky top-0 z-50 glass-header px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div class="flex items-center gap-1 shrink-0 cursor-pointer" onclick="navigateTo('home')">
+            <span class="text-2xl font-black text-purple-700">محمدی</span>
+            <span class="text-2xl font-black text-orange-500">فروشگاه</span>
+        </div>
+
+        <div class="flex-1 max-w-2xl mx-4 relative group hide-mobile">
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"><i class="fas fa-search"></i></span>
+            <input id="searchInput" type="text" placeholder="جستجو در محصولات ..."
+                   class="w-full bg-white/80 border border-slate-200/60 rounded-2xl py-2.5 pr-12 pl-5 text-sm outline-none focus:ring-2 focus:ring-purple-500 transition-all duration-300 shadow-sm"
+                   onkeyup="handleSearch(event)" />
+        </div>
+
+        <div class="flex items-center gap-4 shrink-0">
+            <button onclick="navigateTo('shop')" class="hide-mobile text-sm text-slate-600 hover:text-purple-600 font-medium transition-colors">
+                <i class="fas fa-store"></i> فروشگاه
+            </button>
+            <button onclick="navigateTo('auth')" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-purple-50 hover:text-purple-600 transition-colors">
+                <i class="far fa-user"></i>
+            </button>
+            <button onclick="navigateTo('cart')" class="relative w-9 h-9 rounded-full bg-purple-50 flex items-center justify-center text-purple-700 hover:bg-purple-100 transition-colors group">
+                <i class="fas fa-shopping-bag text-lg"></i>
+                <span id="cartCount" class="cart-badge absolute -top-0.5 -right-0.5 bg-orange-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-md">0</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- MAIN -->
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
+
+    <!-- HOME -->
+    <section id="page-home" class="page-section active space-y-10">
+        <!-- Hero -->
+        <section class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-purple-700 via-purple-600 to-orange-500 text-white p-8 md:p-14 shadow-2xl shadow-purple-200/30">
+            <div class="absolute -top-20 -left-20 w-72 h-72 bg-white/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-20 -right-20 w-80 h-80 bg-orange-300/20 rounded-full blur-3xl"></div>
+            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="space-y-4 text-right">
+                    <h1 class="text-3xl md:text-4xl font-black leading-tight">
+                        لوازم یکبار مصرف <br /><span class="text-orange-200">با کیفیت و قیمت مناسب</span>
+                    </h1>
+                    <p class="text-purple-100 max-w-sm text-sm md:text-base opacity-90">
+                        انواع قاشق، چنگال، سطل یخ، لیوان، بشقاب و تمامی لوازم پلاستیکی با بهترین مواد اولیه.
+                    </p>
+                    <button onclick="navigateTo('shop')" class="mt-4 bg-white text-purple-700 font-bold px-8 py-3 rounded-full shadow-lg shadow-black/10 hover:shadow-orange-400/30 transition-all flex items-center gap-3">
+                        <span>مشاهده محصولات</span>
+                        <i class="fas fa-arrow-left text-sm"></i>
+                    </button>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm rounded-3xl p-6 border border-white/20 hidden md:block">
+                    <i class="fas fa-utensils text-7xl opacity-80"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section>
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-xl font-bold text-slate-800">دسته‌بندی‌ها</h2>
+                <a href="#" onclick="navigateTo('shop')" class="text-sm text-purple-600 font-medium hover:underline">مشاهده همه</a>
+            </div>
+            <div class="flex flex-wrap justify-center md:justify-start gap-4 md:gap-6" id="categoryGrid">
+                <!-- JS render -->
+            </div>
+        </section>
+
+        <!-- Flash Sales -->
+        <section>
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-4">
+                    <h2 class="text-xl font-bold text-slate-800">🔥 تخفیف ویژه</h2>
+                    <div class="timer-badge"><i class="far fa-clock"></i> <span id="timerDisplay">04:39:48</span></div>
+                </div>
+                <a href="#" onclick="navigateTo('shop')" class="text-sm text-purple-600 font-medium hover:underline">همه موارد</a>
+            </div>
+            <div class="flex overflow-x-auto gap-5 pb-4 scrollbar-hide snap-x snap-mandatory" id="flashSalesGrid">
+                <!-- JS render -->
+            </div>
+        </section>
+
+        <!-- Featured -->
+        <section>
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-xl font-bold text-slate-800">پرفروش‌ترین‌ها</h2>
+                <a href="#" onclick="navigateTo('shop')" class="text-sm text-purple-600 font-medium hover:underline">مشاهده همه</a>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-5" id="featuredGrid">
+                <!-- JS render -->
+            </div>
+        </section>
+    </section>
+
+    <!-- SHOP -->
+    <section id="page-shop" class="page-section">
+        <div class="flex flex-col md:flex-row gap-6">
+            <aside class="md:w-1/4 bg-white rounded-3xl p-6 shadow-sm border border-slate-100 h-fit sticky top-24">
+                <h3 class="font-bold text-slate-800 mb-4">فیلترها</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-sm font-medium text-slate-600 block mb-1">دسته‌بندی</label>
+                        <select id="filterCategory" class="w-full border border-slate-200 rounded-xl px-4 py-2 text-sm bg-slate-50" onchange="applyFilters()">
+                            <option value="all">همه</option>
+                            <option value="قاشق و چنگال">قاشق و چنگال</option>
+                            <option value="لیوان">لیوان</option>
+                            <option value="بشقاب">بشقاب</option>
+                            <option value="سطل یخ">سطل یخ</option>
+                            <option value="نی و همزن">نی و همزن</option>
+                            <option value="سایر">سایر</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-slate-600 block mb-1">حداکثر قیمت</label>
+                        <input type="range" id="filterPrice" min="0" max="5000000" step="50000" value="5000000" class="w-full accent-purple-600" oninput="document.getElementById('priceLabel').textContent = Number(this.value).toLocaleString() + ' تومان'; applyFilters();" />
+                        <span id="priceLabel" class="text-xs text-slate-500">۵,۰۰۰,۰۰۰ تومان</span>
+                    </div>
+                    <button onclick="resetFilters()" class="w-full bg-slate-100 text-slate-700 font-medium py-2 rounded-xl hover:bg-slate-200 transition">حذف فیلترها</button>
+                </div>
+            </aside>
+
+            <div class="md:w-3/4">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-slate-800">همه محصولات</h2>
+                    <span id="shopCount" class="text-sm text-slate-500">۰ محصول</span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-5" id="shopGrid">
+                    <!-- JS render -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DETAIL -->
+    <section id="page-detail" class="page-section">
+        <button onclick="navigateTo('shop')" class="mb-4 text-purple-600 hover:underline text-sm"><i class="fas fa-arrow-right"></i> بازگشت به فروشگاه</button>
+        <div id="productDetailContainer" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100"></div>
+    </section>
+
+    <!-- CART -->
+    <section id="page-cart" class="page-section">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">سبد خرید</h2>
+        <div id="cartContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- CHECKOUT -->
+    <section id="page-checkout" class="page-section">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">تسویه حساب</h2>
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 max-w-2xl mx-auto">
+            <form id="checkoutForm" onsubmit="submitOrder(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">نام کامل</label>
+                        <input type="text" id="checkoutName" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50" placeholder="نام و نام خانوادگی" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">شماره تماس</label>
+                        <input type="tel" id="checkoutPhone" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50" placeholder="۰۹۱۲۳۴۵۶۷۸۹" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">آدرس</label>
+                        <textarea id="checkoutAddress" required rows="3" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50" placeholder="آدرس کامل تحویل سفارش"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">روش ارسال</label>
+                        <select id="checkoutDelivery" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50">
+                            <option value="standard">پست پیشتاز (۳ روزه) - رایگان</option>
+                            <option value="express">تیپاکس (۲۴ ساعته) - ۴۵,۰۰۰ تومان</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">روش پرداخت</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="payment" value="online" checked /> پرداخت آنلاین</label>
+                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="payment" value="cod" /> پرداخت در محل</label>
+                        </div>
+                    </div>
+                    <div class="border-t pt-4 mt-4">
+                        <div class="flex justify-between text-lg font-bold">
+                            <span>مبلغ قابل پرداخت:</span>
+                            <span id="checkoutTotal" class="text-purple-700">۰ تومان</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-700 text-white font-bold py-3 rounded-2xl hover:bg-purple-800 transition shadow-lg shadow-purple-200">
+                        ثبت سفارش
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- AUTH -->
+    <section id="page-auth" class="page-section">
+        <div class="max-w-md mx-auto bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
+            <h2 class="text-2xl font-bold text-slate-800 text-center mb-6">ورود / ثبت‌نام</h2>
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">شماره موبایل</label>
+                        <input type="tel" id="authPhone" required class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50" placeholder="۰۹۱۲۳۴۵۶۷۸۹" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">رمز عبور</label>
+                        <input type="password" id="authPassword" required minlength="4" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50" placeholder="حداقل ۴ کاراکتر" />
+                    </div>
+                    <button type="submit" class="w-full bg-purple-700 text-white font-bold py-3 rounded-2xl hover:bg-purple-800 transition shadow-lg shadow-purple-200">
+                        ورود / ثبت‌نام
+                    </button>
+                </div>
+            </form>
+            <p id="authStatus" class="text-center text-sm text-slate-500 mt-4"></p>
+        </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="page-profile" class="page-section">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">پروفایل کاربری</h2>
+        <div id="profileContainer" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100"></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="page-about" class="page-section">
+        <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 max-w-3xl mx-auto">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4">درباره محمدی فروشگاه</h2>
+            <p class="text-slate-600 leading-relaxed mb-4">
+                محمدی فروشگاه با بیش از ۱۵ سال تجربه در زمینه توزیع انواع لوازم پلاستیکی یکبار مصرف، همواره سعی داشته است بهترین و باکیفیت‌ترین محصولات را با قیمتی مناسب به مشتریان خود ارائه دهد.
+            </p>
+            <p class="text-slate-600 leading-relaxed mb-4">
+                محصولات ما شامل انواع قاشق، چنگال، کارد، لیوان، بشقاب، سطل یخ، نی، همزن، ظروف یکبار مصرف و تمامی ملزومات پلاستیکی در سایزهای مختلف است. تمامی محصولات دارای استانداردهای بهداشتی هستند.
+            </p>
+            <div class="flex flex-wrap gap-6 mt-6">
+                <div><i class="fas fa-phone text-purple-600"></i> ۰۲۱-۱۲۳۴۵۶۷۸</div>
+                <div><i class="fas fa-envelope text-purple-600"></i> info@mohammadishop.com</div>
+                <div><i class="fas fa-map-pin text-purple-600"></i> تهران، خیابان ولیعصر، نبش خیابان جامی</div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-slate-200/50 flex justify-around items-center py-2 px-4 z-50">
+    <button onclick="navigateTo('home')" class="nav-link active flex flex-col items-center text-xs" data-page="home"><i class="fas fa-home text-lg"></i><span>خانه</span></button>
+    <button onclick="navigateTo('shop')" class="nav-link flex flex-col items-center text-xs text-slate-400" data-page="shop"><i class="fas fa-store text-lg"></i><span>فروشگاه</span></button>
+    <button onclick="navigateTo('cart')" class="nav-link flex flex-col items-center text-xs text-slate-400 relative" data-page="cart">
+        <i class="fas fa-shopping-bag text-lg"></i>
+        <span class="absolute -top-0.5 -right-2 bg-orange-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center" id="mobileCartBadge">0</span>
+        <span>سبد</span>
+    </button>
+    <button onclick="navigateTo('auth')" class="nav-link flex flex-col items-center text-xs text-slate-400" data-page="auth"><i class="far fa-user text-lg"></i><span>پروفایل</span></button>
+    <button onclick="navigateTo('about')" class="nav-link flex flex-col items-center text-xs text-slate-400" data-page="about"><i class="fas fa-info-circle text-lg"></i><span>درباره</span></button>
+</div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // ============================
+    //  PRODUCT DATA (Plastic Items)
+    // ============================
+    const PRODUCTS = [
+        { id: 1, name: 'قاشق یکبار مصرف سفید (بسته ۱۰۰ عددی)', category: 'قاشق و چنگال', price: 45000, oldPrice: 58000, image: 'fa-utensil-spoon', rating: 4.8, stock: 200, description: 'قاشق پلاستیکی درجه یک با کیفیت بالا، مقاوم در برابر حرارت تا ۸۰ درجه، مناسب برای مهمانی‌ها و رستوران‌ها.' },
+        { id: 2, name: 'چنگال یکبار مصرف (بسته ۱۰۰ عددی)', category: 'قاشق و چنگال', price: 48000, oldPrice: 60000, image: 'fa-utensils', rating: 4.7, stock: 180, description: 'چنگال پلاستیکی با دندانه‌های محکم و ظاهر شیک، قابل استفاده برای انواع غذاها.' },
+        { id: 3, name: 'کارد یکبار مصرف (بسته ۱۰۰ عددی)', category: 'قاشق و چنگال', price: 42000, oldPrice: 55000, image: 'fa-kitchen-set', rating: 4.6, stock: 150, description: 'کارد پلاستیکی تیز و مقاوم، مناسب برای برش کیک، میوه و غذاهای نرم.' },
+        { id: 4, name: 'لیوان یکبار مصرف شفاف ۲۰۰ سی سی (بسته ۵۰ عددی)', category: 'لیوان', price: 35000, oldPrice: 45000, image: 'fa-glass-water', rating: 4.5, stock: 300, description: 'لیوان پلاستیکی شفاف با کیفیت عالی، مناسب برای نوشیدنی‌های سرد و گرم.' },
+        { id: 5, name: 'لیوان یکبار مصرف کاغذی ۳۰۰ سی سی (بسته ۴۰ عددی)', category: 'لیوان', price: 42000, oldPrice: 55000, image: 'fa-mug-saucer', rating: 4.3, stock: 120, description: 'لیوان کاغذی با روکش پلی‌اتیلن، مقاوم در برابر نشت و مناسب برای نوشیدنی‌های گرم.' },
+        { id: 6, name: 'لیوان یکبار مصرف پارچ‌دار ۵۰۰ سی سی (بسته ۲۵ عددی)', category: 'لیوان', price: 55000, oldPrice: 72000, image: 'fa-beer-mug-empty', rating: 4.4, stock: 90, description: 'لیوان بزرگ با دسته، مناسب برای نوشیدنی‌های سرد مانند شربت و بستنی.' },
+        { id: 7, name: 'بشقاب یکبار مصرف گرد ۲۶ سانتی (بسته ۵۰ عددی)', category: 'بشقاب', price: 52000, oldPrice: 68000, image: 'fa-circle', rating: 4.7, stock: 160, description: 'بشقاب پلاستیکی گرد با لبه بلند، مقاوم و سبک، مناسب برای غذای اصلی.' },
+        { id: 8, name: 'بشقاب یکبار مصرف مربع ۲۵ سانتی (بسته ۵۰ عددی)', category: 'بشقاب', price: 49000, oldPrice: 62000, image: 'fa-border-all', rating: 4.5, stock: 140, description: 'بشقاب مربع شکل با ظاهری مدرن، مناسب برای دسر و میوه.' },
+        { id: 9, name: 'بشقاب یکبار مصرف عمیق (بسته ۴۰ عددی)', category: 'بشقاب', price: 58000, oldPrice: 75000, image: 'fa-utensils', rating: 4.6, stock: 110, description: 'بشقاب عمیق مناسب برای سوپ، آش و غذاهای آبکی.' },
+        { id: 10, name: 'سطل یخ ۵ لیتری (بسته ۱۰ عددی)', category: 'سطل یخ', price: 68000, oldPrice: 85000, image: 'fa-ice-cream', rating: 4.8, stock: 60, description: 'سطل یخ پلاستیکی با درب محکم، مناسب برای نگهداری و حمل یخ در مهمانی‌ها.' },
+        { id: 11, name: 'سطل یخ ۱۰ لیتری (بسته ۵ عددی)', category: 'سطل یخ', price: 95000, oldPrice: 120000, image: 'fa-cooling', rating: 4.7, stock: 40, description: 'سطل یخ بزرگ با دسته حمل، مناسب برای مهمانی‌های بزرگ و کترینگ.' },
+        { id: 12, name: 'نی پلاستیکی شفاف (بسته ۲۰۰ عددی)', category: 'نی و همزن', price: 28000, oldPrice: 36000, image: 'fa-straw', rating: 4.4, stock: 250, description: 'نی پلاستیکی شفاف با کیفیت، مناسب برای نوشیدنی‌های سرد.' },
+        { id: 13, name: 'نی کاغذی رنگی (بسته ۱۰۰ عددی)', category: 'نی و همزن', price: 32000, oldPrice: 42000, image: 'fa-straw', rating: 4.2, stock: 200, description: 'نی کاغذی زیست‌تخریب‌پذیر با طرح‌های رنگی، مناسب برای کافه و رستوران.' },
+        { id: 14, name: 'همزن قهوه چوبی (بسته ۱۰۰ عددی)', category: 'نی و همزن', price: 25000, oldPrice: 32000, image: 'fa-mixer', rating: 4.3, stock: 180, description: 'همزن چوبی یکبار مصرف، طبیعی و بدون بو، مناسب برای هم زدن قهوه و چای.' },
+        { id: 15, name: 'قاشق دسر رنگی (بسته ۵۰ عددی)', category: 'قاشق و چنگال', price: 38000, oldPrice: 48000, image: 'fa-utensil-spoon', rating: 4.6, stock: 130, description: 'قاشق دسر پلاستیکی با رنگ‌های شاد، مناسب برای مهمانی‌های کودکانه.' },
+        { id: 16, name: 'چنگال سالاد رنگی (بسته ۵۰ عددی)', category: 'قاشق و چنگال', price: 40000, oldPrice: 52000, image: 'fa-utensils', rating: 4.5, stock: 120, description: 'چنگال سالاد با رنگ‌های متنوع، سبک و مقاوم.' },
+        { id: 17, name: 'ظرف یکبار مصرف دردار ۵۰۰ سی سی (بسته ۳۰ عددی)', category: 'سایر', price: 62000, oldPrice: 78000, image: 'fa-box', rating: 4.7, stock: 85, description: 'ظرف پلاستیکی با درب محکم، مناسب برای نگهداری و حمل غذا.' },
+        { id: 18, name: 'ظرف یکبار مصرف دردار ۱۰۰۰ سی سی (بسته ۲۰ عددی)', category: 'سایر', price: 82000, oldPrice: 105000, image: 'fa-box-open', rating: 4.8, stock: 60, description: 'ظرف بزرگ دردار مناسب برای حمل چند وعده غذا.' },
+        { id: 19, name: 'سینی یکبار مصرف مستطیل (بسته ۲۵ عددی)', category: 'سایر', price: 46000, oldPrice: 58000, image: 'fa-table', rating: 4.4, stock: 100, description: 'سینی پلاستیکی مستطیل، مناسب برای پذیرایی و چیدمان.' },
+        { id: 20, name: 'کاسه یکبار مصرف ۵۰۰ سی سی (بسته ۴۰ عددی)', category: 'سایر', price: 39000, oldPrice: 50000, image: 'fa-bowl-food', rating: 4.5, stock: 150, description: 'کاسه یکبار مصرف عمیق، مناسب برای سالاد، سوپ و غذاهای مختلف.' },
+    ];
+
+    const CATEGORIES = [
+        { name: 'قاشق و چنگال', icon: 'fa-utensil-spoon', color: 'from-purple-50 to-purple-100' },
+        { name: 'لیوان', icon: 'fa-glass-water', color: 'from-blue-50 to-blue-100' },
+        { name: 'بشقاب', icon: 'fa-circle', color: 'from-emerald-50 to-emerald-100' },
+        { name: 'سطل یخ', icon: 'fa-ice-cream', color: 'from-sky-50 to-sky-100' },
+        { name: 'نی و همزن', icon: 'fa-straw', color: 'from-amber-50 to-amber-100' },
+        { name: 'سایر', icon: 'fa-box', color: 'from-rose-50 to-rose-100' },
+    ];
+
+    // ============================
+    //  STATE
+    // ============================
+    let cart = JSON.parse(localStorage.getItem('mohammadiCart')) || [];
+    let currentUser = JSON.parse(localStorage.getItem('mohammadiUser')) || null;
+    let currentPage = 'home';
+    let selectedProductId = null;
+    let filteredProducts = [...PRODUCTS];
+
+    // ============================
+    //  UTILITY
+    // ============================
+    function formatPrice(p) { return p ? p.toLocaleString() + ' تومان' : 'رایگان'; }
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._hide);
+        t._hide = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+    function updateCartBadge() {
+        const count = cart.reduce((s, i) => s + i.qty, 0);
+        document.getElementById('cartCount').textContent = count;
+        document.getElementById('mobileCartBadge').textContent = count;
+        const badge = document.querySelector('.cart-badge');
+        badge.classList.remove('pop');
+        if (count > 0) badge.classList.add('pop');
+        localStorage.setItem('mohammadiCart', JSON.stringify(cart));
+    }
+    function getProduct(id) { return PRODUCTS.find(p => p.id === id); }
+
+    // ============================
+    //  NAVIGATION
+    // ============================
+    function navigateTo(page, data) {
+        if (page === 'detail' && data) { selectedProductId = data; page = 'detail'; }
+        document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+        const target = document.getElementById('page-' + page);
+        if (target) target.classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(el => {
+            el.classList.remove('active');
+            el.classList.add('text-slate-400');
+            if (el.dataset.page === page) { el.classList.add('active'); el.classList.remove('text-slate-400'); }
+        });
+        currentPage = page;
+        if (page === 'home') renderHome();
+        else if (page === 'shop') renderShop();
+        else if (page === 'detail') renderDetail(selectedProductId);
+        else if (page === 'cart') renderCart();
+        else if (page === 'checkout') renderCheckout();
+        else if (page === 'profile') renderProfile();
+        else if (page === 'auth') renderAuth();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ============================
+    //  RENDER FUNCTIONS
+    // ============================
+    function renderHome() {
+        const catGrid = document.getElementById('categoryGrid');
+        catGrid.innerHTML = CATEGORIES.map(c => `
+            <div class="glass-icon flex flex-col items-center gap-1 p-4 rounded-3xl min-w-[80px] cursor-pointer" onclick="navigateTo('shop')">
+                <div class="w-14 h-14 rounded-full bg-gradient-to-br ${c.color} flex items-center justify-center text-purple-700 text-2xl">
+                    <i class="fas ${c.icon}"></i>
+                </div>
+                <span class="text-xs font-medium text-slate-700">${c.name}</span>
+            </div>
+        `).join('');
+
+        const flashGrid = document.getElementById('flashSalesGrid');
+        flashGrid.innerHTML = PRODUCTS.slice(0, 5).map(p => `
+            <div class="product-card snap-start min-w-[170px] md:min-w-[200px] bg-white rounded-3xl p-4 shadow-sm border border-slate-100/80 flex-shrink-0 cursor-pointer" onclick="navigateTo('detail', ${p.id})">
+                <div class="bg-slate-100 h-28 rounded-2xl flex items-center justify-center text-slate-300 text-4xl mb-3">
+                    <i class="fas ${p.image}"></i>
+                </div>
+                <div class="space-y-1">
+                    <h4 class="text-sm font-medium text-slate-800 truncate">${p.name}</h4>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-lg font-black text-purple-700">${p.price.toLocaleString()}</span>
+                        ${p.oldPrice ? `<span class="text-xs text-slate-400 line-through">${p.oldPrice.toLocaleString()}</span>` : ''}
+                    </div>
+                    ${p.oldPrice ? `<span class="text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">${Math.round((1 - p.price/p.oldPrice)*100)}% تخفیف</span>` : ''}
+                    <button class="add-btn w-full mt-2 bg-orange-500 text-white text-sm font-bold py-2 rounded-xl shadow-lg shadow-orange-200 flex items-center justify-center gap-2" onclick="event.stopPropagation(); addToCart(${p.id})">
+                        <i class="fas fa-plus"></i> افزودن
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+        const featuredGrid = document.getElementById('featuredGrid');
+        featuredGrid.innerHTML = PRODUCTS.slice(5, 13).map(p => `
+            <div class="product-card bg-white rounded-3xl p-4 shadow-sm border border-slate-100/80 cursor-pointer" onclick="navigateTo('detail', ${p.id})">
+                <div class="bg-slate-100 h-32 rounded-2xl flex items-center justify-center text-slate-300 text-4xl mb-3">
+                    <i class="fas ${p.image}"></i>
+                </div>
+                <div class="flex justify-between items-start">
+                    <h4 class="text-sm font-medium text-slate-800 truncate w-3/4">${p.name}</h4>
+                    <span class="text-xs text-slate-400">${p.rating} ★</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-base font-black text-purple-700">${p.price.toLocaleString()}</span>
+                    ${p.oldPrice ? `<span class="text-xs text-slate-400 line-through">${p.oldPrice.toLocaleString()}</span>` : ''}
+                </div>
+                <button class="add-btn w-full mt-2 bg-orange-500 text-white text-sm font-bold py-2 rounded-xl shadow-lg shadow-orange-200/40 flex items-center justify-center gap-2" onclick="event.stopPropagation(); addToCart(${p.id})">
+                    <i class="fas fa-shopping-cart"></i> افزودن
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function applyFilters() {
+        const cat = document.getElementById('filterCategory').value;
+        const maxPrice = Number(document.getElementById('filterPrice').value);
+        filteredProducts = PRODUCTS.filter(p => {
+            const matchCat = cat === 'all' || p.category === cat;
+            const matchPrice = p.price <= maxPrice;
+            return matchCat && matchPrice;
+        });
+        renderShop();
+    }
+
+    function resetFilters() {
+        document.getElementById('filterCategory').value = 'all';
+        document.getElementById('filterPrice').value = 5000000;
+        document.getElementById('priceLabel').textContent = '۵,۰۰۰,۰۰۰ تومان';
+        filteredProducts = [...PRODUCTS];
+        renderShop();
+    }
+
+    function renderShop() {
+        const grid = document.getElementById('shopGrid');
+        grid.innerHTML = filteredProducts.map(p => `
+            <div class="product-card bg-white rounded-2xl p-4 shadow-sm border border-slate-100/80 cursor-pointer" onclick="navigateTo('detail', ${p.id})">
+                <div class="bg-slate-100 h-28 rounded-xl flex items-center justify-center text-slate-300 text-3xl mb-3">
+                    <i class="fas ${p.image}"></i>
+                </div>
+                <h4 class="text-sm font-medium text-slate-800 truncate">${p.name}</h4>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-base font-black text-purple-700">${p.price.toLocaleString()}</span>
+                    ${p.oldPrice ? `<span class="text-xs text-slate-400 line-through">${p.oldPrice.toLocaleString()}</span>` : ''}
+                </div>
+                <button class="add-btn w-full mt-2 bg-orange-500 text-white text-sm font-bold py-2 rounded-xl shadow-lg shadow-orange-200/40 flex items-center justify-center gap-2" onclick="event.stopPropagation(); addToCart(${p.id})">
+                    <i class="fas fa-shopping-cart"></i> افزودن
+                </button>
+            </div>
+        `).join('');
+        document.getElementById('shopCount').textContent = filteredProducts.length + ' محصول';
+    }
+
+    function renderDetail(id) {
+        const p = getProduct(id);
+        if (!p) return navigateTo('shop');
+        const container = document.getElementById('productDetailContainer');
+        const inCart = cart.find(i => i.id === p.id);
+        container.innerHTML = `
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="md:w-1/2 bg-slate-100 rounded-3xl flex items-center justify-center text-slate-300 text-8xl h-72">
+                    <i class="fas ${p.image}"></i>
+                </div>
+                <div class="md:w-1/2 space-y-4">
+                    <h1 class="text-2xl font-bold text-slate-800">${p.name}</h1>
+                    <div class="star-rating">${renderStars(p.rating)} <span class="text-sm text-slate-500">(${p.rating})</span></div>
+                    <p class="text-slate-600 leading-relaxed">${p.description}</p>
+                    <div class="flex items-baseline gap-3">
+                        <span class="text-3xl font-black text-purple-700">${p.price.toLocaleString()} تومان</span>
+                        ${p.oldPrice ? `<span class="text-lg text-slate-400 line-through">${p.oldPrice.toLocaleString()}</span>` : ''}
+                    </div>
+                    <div class="text-sm text-slate-500"><i class="fas fa-check-circle text-emerald-500"></i> موجودی: ${p.stock} عدد</div>
+                    <div class="flex items-center gap-4">
+                        <button onclick="addToCart(${p.id})" class="flex-1 bg-orange-500 text-white font-bold py-3 rounded-2xl shadow-lg shadow-orange-200 hover:bg-orange-600 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-cart-plus"></i> افزودن به سبد
+                        </button>
+                        ${inCart ? `<span class="text-sm text-purple-600 font-medium">${inCart.qty} عدد در سبد</span>` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderStars(r) {
+        let html = '';
+        for (let i = 1; i <= 5; i++) {
+            html += `<i class="fas fa-star ${i <= Math.round(r) ? '' : 'empty'}"></i>`;
+        }
+        return html;
+    }
+
+    function renderCart() {
+        const container = document.getElementById('cartContainer');
+        if (cart.length === 0) {
+            container.innerHTML = `<div class="text-center py-12 text-slate-500"><i class="fas fa-shopping-bag text-4xl mb-4"></i><p>سبد خرید شما خالی است.</p><button onclick="navigateTo('shop')" class="mt-4 bg-purple-600 text-white px-6 py-2 rounded-xl">رفتن به فروشگاه</button></div>`;
+            return;
+        }
+        let html = `<div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100"><div class="space-y-4">`;
+        let total = 0;
+        cart.forEach(item => {
+            const p = getProduct(item.id);
+            if (!p) return;
+            total += p.price * item.qty;
+            html += `
+                <div class="flex items-center gap-4 border-b border-slate-100 pb-4">
+                    <div class="w-16 h-16 bg-slate-100 rounded-xl flex items-center justify-center text-slate-300 text-2xl">
+                        <i class="fas ${p.image}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-medium text-sm text-slate-800">${p.name}</h4>
+                        <span class="text-sm font-bold text-purple-700">${(p.price * item.qty).toLocaleString()} تومان</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="updateCartQty(${p.id}, -1)" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">-</button>
+                        <span class="w-6 text-center font-bold">${item.qty}</span>
+                        <button onclick="updateCartQty(${p.id}, 1)" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">+</button>
+                    </div>
+                    <button onclick="removeFromCart(${p.id})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                </div>
+            `;
+        });
+        html += `
+            </div>
+            <div class="border-t pt-4 mt-4 flex justify-between items-center">
+                <span class="text-lg font-bold">مجموع: <span class="text-purple-700">${total.toLocaleString()} تومان</span></span>
+                <button onclick="navigateTo('checkout')" class="bg-purple-700 text-white font-bold px-8 py-3 rounded-2xl shadow-lg shadow-purple-200 hover:bg-purple-800 transition">
+                    تسویه حساب
+                </button>
+            </div>
+        </div>`;
+        container.innerHTML = html;
+    }
+
+    function renderCheckout() {
+        const total = cart.reduce((s, i) => {
+            const p = getProduct(i.id);
+            return s + (p ? p.price * i.qty : 0);
+        }, 0);
+        document.getElementById('checkoutTotal').textContent = total.toLocaleString() + ' تومان';
+    }
+
+    function renderProfile() {
+        const container = document.getElementById('profileContainer');
+        if (!currentUser) {
+            container.innerHTML = `<div class="text-center py-8"><p class="text-slate-500">برای مشاهده پروفایل وارد شوید.</p><button onclick="navigateTo('auth')" class="mt-4 bg-purple-600 text-white px-6 py-2 rounded-xl">ورود</button></div>`;
+            return;
+        }
+        container.innerHTML = `
+            <div class="flex items-center gap-6 mb-6">
+                <div class="w-20 h-20 rounded-full bg-purple-100 flex items-center justify-center text-3xl text-purple-700"><i class="fas fa-user"></i></div>
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800">${currentUser.name || 'کاربر'}</h3>
+                    <p class="text-slate-500">${currentUser.phone}</p>
+                    <button onclick="logoutUser()" class="text-sm text-red-500 hover:underline">خروج</button>
+                </div>
+            </div>
+            <div class="border-t pt-4">
+                <h4 class="font-bold text-slate-800 mb-2">سفارشات قبلی</h4>
+                <p class="text-slate-500 text-sm">هنوز سفارشی ثبت نشده است.</p>
+            </div>
+        `;
+    }
+
+    function renderAuth() {
+        if (currentUser) {
+            document.getElementById('authStatus').textContent = 'شما وارد شده‌اید.';
+            return;
+        }
+        document.getElementById('authStatus').textContent = '';
+    }
+
+    // ============================
+    //  CART ACTIONS
+    // ============================
+    function addToCart(id) {
+        const p = getProduct(id);
+        if (!p) return;
+        const existing = cart.find(i => i.id === id);
+        if (existing) {
+            if (existing.qty < p.stock) { existing.qty++; showToast(`${p.name} به سبد اضافه شد.`); }
+            else showToast('موجودی کافی نیست.');
+        } else {
+            cart.push({ id, qty: 1 });
+            showToast(`${p.name} به سبد اضافه شد.`);
+        }
+        updateCartBadge();
+        if (currentPage === 'cart') renderCart();
+        if (currentPage === 'detail') renderDetail(id);
+    }
+
+    function updateCartQty(id, delta) {
+        const item = cart.find(i => i.id === id);
+        if (!item) return;
+        const p = getProduct(id);
+        const newQty = item.qty + delta;
+        if (newQty <= 0) { removeFromCart(id); return; }
+        if (p && newQty > p.stock) { showToast('موجودی کافی نیست.'); return; }
+        item.qty = newQty;
+        updateCartBadge();
+        renderCart();
+        if (currentPage === 'detail') renderDetail(id);
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(i => i.id !== id);
+        updateCartBadge();
+        renderCart();
+        if (currentPage === 'detail') renderDetail(id);
+        showToast('محصول از سبد حذف شد.');
+    }
+
+    // ============================
+    //  CHECKOUT & AUTH
+    // ============================
+    function submitOrder(e) {
+        e.preventDefault();
+        if (cart.length === 0) { showToast('سبد خرید خالی است.'); return; }
+        if (!currentUser) { showToast('لطفاً ابتدا وارد شوید.'); navigateTo('auth'); return; }
+        const name = document.getElementById('checkoutName').value.trim();
+        const phone = document.getElementById('checkoutPhone').value.trim();
+        const address = document.getElementById('checkoutAddress').value.trim();
+        if (!name || !phone || !address) { showToast('لطفاً تمام فیلدها را پر کنید.'); return; }
+        showToast('سفارش شما با موفقیت ثبت شد!');
+        cart = [];
+        updateCartBadge();
+        navigateTo('home');
+    }
+
+    function handleAuth(e) {
+        e.preventDefault();
+        const phone = document.getElementById('authPhone').value.trim();
+        const password = document.getElementById('authPassword').value.trim();
+        if (!phone || !password || password.length < 4) {
+            document.getElementById('authStatus').textContent = 'اطلاعات معتبر وارد کنید.';
+            return;
+        }
+        currentUser = { phone, name: 'کاربر ' + phone.slice(-4) };
+        localStorage.setItem('mohammadiUser', JSON.stringify(currentUser));
+        document.getElementById('authStatus').textContent = 'ورود موفق!';
+        showToast('خوش آمدید!');
+        navigateTo('profile');
+    }
+
+    function logoutUser() {
+        currentUser = null;
+        localStorage.removeItem('mohammadiUser');
+        showToast('خارج شدید.');
+        navigateTo('home');
+    }
+
+    // ============================
+    //  SEARCH
+    // ============================
+    function handleSearch(e) {
+        const q = e.target.value.trim().toLowerCase();
+        if (q.length > 0) {
+            filteredProducts = PRODUCTS.filter(p => p.name.includes(q) || p.category.includes(q));
+            if (currentPage !== 'shop') navigateTo('shop');
+            renderShop();
+        } else {
+            if (currentPage === 'shop') {
+                filteredProducts = [...PRODUCTS];
+                renderShop();
+            }
+        }
+    }
+
+    // ============================
+    //  TIMER
+    // ============================
+    let totalSeconds = 4 * 3600 + 39 * 60 + 48;
+    function updateTimer() {
+        if (totalSeconds <= 0) return;
+        totalSeconds--;
+        const h = Math.floor(totalSeconds / 3600);
+        const m = Math.floor((totalSeconds % 3600) / 60);
+        const s = totalSeconds % 60;
+        document.getElementById('timerDisplay').textContent =
+            String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+    setInterval(updateTimer, 1000);
+
+    // ============================
+    //  INIT
+    // ============================
+    updateCartBadge();
+    renderHome();
+    if (currentUser) renderProfile();
+</script>
+</body>
+</html>
